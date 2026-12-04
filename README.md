@@ -129,6 +129,9 @@ aftertouch, relative knobs, latching buttons, the hotkey and more.
 **LED feedback:** notes sent *to* "Maschine MK1 Feedback" light the matching
 pad, and CCs light the matching button.
 
+**Ableton Live:** `ableton/` has a Remote Script that drives Live's transport,
+tracks, devices and LEDs from the MK1. See [ableton/README.md](ableton/README.md).
+
 ## Troubleshooting
 
 * Daemon log: `journalctl --user -u mk1-midi -f`. Run it by hand with
@@ -153,6 +156,7 @@ pad, and CCs light the matching button.
 | `extension/mk1-midi@cerv4ntez.github.io/` | GNOME Shell extension and preferences |
 | `system/70-maschine-mk1.rules` | udev rule: USB access, hide the MK1 from libinput |
 | `install.sh`, `uninstall.sh` | per-user install |
+| `ableton/` | Ableton Live Remote Script and its installer |
 
 ## Credits
 
