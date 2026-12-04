@@ -52,20 +52,61 @@ const KNOBS = [
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const noteName = n => `${NOTE_NAMES[n % 12]}${Math.floor(n / 12) - 2}`;
 
+const clone = v => JSON.parse(JSON.stringify(v));
+const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+
+/** [path, value] for every leaf that differs; value undefined = deleted.
+ * Arrays (hotkey, contrast, latching buttons) count as one value. */
+function diffConfig(before, after, path = []) {
+    const edits = [];
+    for (const key of new Set([...Object.keys(before), ...Object.keys(after)])) {
+        const a = before[key], b = after[key];
+        if (isObject(a) && isObject(b))
+            edits.push(...diffConfig(a, b, [...path, key]));
+        else if (JSON.stringify(a) !== JSON.stringify(b))
+            edits.push([[...path, key], b]);
+    }
+    return edits;
+}
+
+function setPath(obj, path, value) {
+    const last = path[path.length - 1];
+    for (const key of path.slice(0, -1)) {
+        if (!isObject(obj[key]))
+            obj[key] = {};
+        obj = obj[key];
+    }
+    if (value === undefined)
+        delete obj[last];
+    else
+        obj[last] = clone(value);
+}
+
 export default class Mk1MidiPreferences extends ExtensionPreferences {
     async fillPreferencesWindow(window) {
         window.set_default_size(640, 760);
         window.search_enabled = true;
         this._window = window;
         this._pages = [];
+        this._saveId = 0;
+        this._saving = Promise.resolve(true);
+        this._closing = false;
         window.connect('close-request', () => {
-            // flush an edit still waiting for its debounce
-            if (this._saveId) {
-                GLib.source_remove(this._saveId);
-                this._saveId = 0;
-                this._save();
-            }
-            return false;
+            if (this._closing)
+                return false;
+            if (!this._saveId)
+                return false;
+            // An edit is still waiting for its debounce: save it before closing,
+            // and keep the window open to show the error if that fails.
+            GLib.source_remove(this._saveId);
+            this._saveId = 0;
+            this._save().then(ok => {
+                if (!ok)
+                    return;     // the toast is shown; closing again discards
+                this._closing = true;
+                window.close();
+            });
+            return true;
         });
 
         try {
@@ -75,37 +116,57 @@ export default class Mk1MidiPreferences extends ExtensionPreferences {
                     null, Gio.DBusProxyFlags.DO_NOT_LOAD_PROPERTIES);
             });
             const [json] = await this._proxy.GetConfigAsync();
-            this._cfg = JSON.parse(json);
+            this._setConfig(JSON.parse(json));
         } catch (e) {
-            window.add(this._errorPage(e));
+            window.add(this._errorPage('Daemon Not Reachable',
+                'Start it with “systemctl --user start mk1-midi”, then reopen these settings.', e));
             return;
         }
         this._buildPages();
     }
 
+    /** The config as edited here, plus a copy of what was last loaded or saved:
+     * the difference between the two is what this window changed. */
+    _setConfig(cfg) {
+        this._cfg = cfg;
+        this._base = clone(cfg);
+    }
+
     _buildPages() {
         this._pages.forEach(page => this._window.remove(page));
-        this._pages = [
-            this._generalPage(),
-            this._screensPage(),
-            this._padsPage(),
-            this._knobsPage(),
-            this._buttonsPage(),
-        ];
+        try {
+            this._pages = [
+                this._generalPage(),
+                this._screensPage(),
+                this._padsPage(),
+                this._knobsPage(),
+                this._buttonsPage(),
+            ];
+        } catch (e) {
+            // e.g. a daemon whose config lacks a section these settings expect
+            console.error(e);
+            this._pages = [this._errorPage('Unexpected Configuration',
+                'The daemon’s config does not match this version of the extension. ' +
+                'Update both from the same release.', e)];
+        }
         this._pages.forEach(page => this._window.add(page));
     }
 
-    _errorPage(error) {
+    _errorPage(title, hint, error) {
         const page = new Adw.PreferencesPage({title: 'MK1 MIDI', icon_name: 'dialog-warning-symbolic'});
         const group = new Adw.PreferencesGroup();
         group.add(new Adw.StatusPage({
             icon_name: 'dialog-warning-symbolic',
-            title: 'Daemon Not Reachable',
-            description: 'Start it with “systemctl --user start mk1-midi”, ' +
-                `then reopen these settings.\n\n${GLib.markup_escape_text(error.message, -1)}`,
+            title,
+            description: `${GLib.markup_escape_text(hint, -1)}\n\n` +
+                GLib.markup_escape_text(error.message ?? String(error), -1),
         }));
         page.add(group);
         return page;
+    }
+
+    _toast(title) {
+        this._window.add_toast(new Adw.Toast({title}));
     }
 
     // --- persistence
@@ -120,20 +181,50 @@ export default class Mk1MidiPreferences extends ExtensionPreferences {
         });
     }
 
+    /** Saves one at a time; resolves to whether this save worked. */
     _save() {
-        this._proxy.SetConfigAsync(JSON.stringify(this._cfg)).catch(e =>
-            this._window.add_toast(new Adw.Toast({title: `Could not save: ${e.message}`})));
+        this._saving = this._saving.then(() => this._saveNow());
+        return this._saving;
+    }
+
+    /**
+     * Applies only the settings changed in this window to the daemon's current
+     * config, so changes made elsewhere meanwhile (another settings window, or
+     * a script such as the Ableton installer) are kept.
+     */
+    async _saveNow() {
+        const edits = diffConfig(this._base, this._cfg);
+        if (edits.length === 0)
+            return true;
+        const snapshot = clone(this._cfg);
+        try {
+            const [json] = await this._proxy.GetConfigAsync();
+            const live = JSON.parse(json);
+            for (const [path, value] of edits)
+                setPath(live, path, value);
+            await this._proxy.SetConfigAsync(JSON.stringify(live));
+            this._base = snapshot;
+            return true;
+        } catch (e) {
+            this._toast(`Could not save: ${e.message}`);
+            return false;
+        }
     }
 
     async _resetDefaults() {
+        if (this._saveId) {
+            GLib.source_remove(this._saveId);
+            this._saveId = 0;
+        }
         try {
+            await this._saving;
             const [json] = await this._proxy.GetDefaultConfigAsync();
-            this._cfg = JSON.parse(json);
             await this._proxy.SetConfigAsync(json);
+            this._setConfig(JSON.parse(json));
             this._buildPages();
-            this._window.add_toast(new Adw.Toast({title: 'Defaults restored'}));
+            this._toast('Defaults restored');
         } catch (e) {
-            this._window.add_toast(new Adw.Toast({title: `Reset failed: ${e.message}`}));
+            this._toast(`Reset failed: ${e.message}`);
         }
     }
 
@@ -218,6 +309,52 @@ export default class Mk1MidiPreferences extends ExtensionPreferences {
         return group;
     }
 
+    /** A floor for unlit LEDs in MIDI mode, for playing in the dark. */
+    _lightsGroup(leds) {
+        const group = new Adw.PreferencesGroup({
+            title: 'Lights',
+            description: 'Applies in MIDI mode; the idle clock still turns everything off.',
+        });
+        const levelRow = this._spin('Minimum Brightness', '0–63 (63 = full)',
+            () => leds.min_level, v => (leds.min_level = v), 0, 63);
+        group.add(this._switch('Keep Controls Visible',
+            'Unlit pads and buttons glow faintly, so you can find them in the dark',
+            () => leds.min_brightness, v => {
+                leds.min_brightness = v;
+                levelRow.sensitive = v;
+            }));
+        levelRow.sensitive = leds.min_brightness;
+        group.add(levelRow);
+        return group;
+    }
+
+    /** Modifier + button; the two must differ or the hotkey could never fire. */
+    _hotkeyRows() {
+        const hotkey = this._cfg.hotkey;
+        const model = () => Gtk.StringList.new(ALL_BUTTONS.map(([, label]) => label));
+        const indexOf = id => Math.max(ALL_BUTTONS.findIndex(([b]) => b === id), 0);
+        const rows = [
+            new Adw.ComboRow({title: 'Hotkey Modifier', subtitle: 'Hold this…', model: model()}),
+            new Adw.ComboRow({title: 'Hotkey Button', subtitle: '…and press this', model: model()}),
+        ];
+        rows.forEach((row, i) => {
+            row.selected = indexOf(hotkey[i]);
+            row.connect('notify::selected', () => {
+                const id = ALL_BUTTONS[row.selected][0];
+                if (id === hotkey[i])
+                    return;     // includes the revert below
+                if (id === hotkey[1 - i]) {
+                    this._toast('Modifier and button must be different buttons');
+                    row.selected = indexOf(hotkey[i]);
+                    return;
+                }
+                hotkey[i] = id;
+                this._changed();
+            });
+        });
+        return rows;
+    }
+
     // --- pages
 
     _generalPage() {
@@ -228,16 +365,15 @@ export default class Mk1MidiPreferences extends ExtensionPreferences {
             title: 'MIDI Mode',
             description: 'The hotkey toggles MIDI mode from the hardware, like on Windows.',
         });
-        const hotkeyOptions = ALL_BUTTONS;
-        mode.add(this._combo('Hotkey Modifier', 'Hold this…', hotkeyOptions,
-            () => cfg.hotkey[0], v => (cfg.hotkey[0] = v)));
-        mode.add(this._combo('Hotkey Button', '…and press this', hotkeyOptions,
-            () => cfg.hotkey[1], v => (cfg.hotkey[1] = v)));
+        this._hotkeyRows().forEach(row => mode.add(row));
         mode.add(this._switch('Start in MIDI Mode', 'Enter MIDI mode as soon as the Maschine is plugged in',
             () => cfg.start_in_midi_mode, v => (cfg.start_in_midi_mode = v)));
         mode.add(this._switch('Hotkey Hint', 'Dimly light the hotkey buttons while MIDI mode is off',
             () => cfg.hint_leds, v => (cfg.hint_leds = v)));
         page.add(mode);
+
+        if (cfg.leds)   // older daemons have no such option
+            page.add(this._lightsGroup(cfg.leds));
 
         const channels = new Adw.PreferencesGroup({title: 'Channels'});
         const channelRow = this._spin('MIDI Channel', 'Used when the group buttons send CCs',
@@ -248,6 +384,7 @@ export default class Mk1MidiPreferences extends ExtensionPreferences {
         ], () => cfg.group_mode, v => {
             cfg.group_mode = v;
             channelRow.sensitive = v === 'cc';
+            this._syncGroupsNote();
         }));
         channelRow.sensitive = cfg.group_mode === 'cc';
         channels.add(channelRow);
@@ -323,7 +460,7 @@ export default class Mk1MidiPreferences extends ExtensionPreferences {
             }, 0, 112);
         base.subtitle = `${noteName(pads.base_note)} – pad 16 plays ${noteName(Math.min(pads.base_note + 15, 127))}`;
         notes.add(base);
-        notes.add(this._spin('Idle LED Brightness', 'Pad lights in MIDI mode while not hit (0 = off, 63 = full)',
+        notes.add(this._spin('Idle LED Brightness', 'Pad lights in MIDI mode while not hit (0 = off, 63 = full); General › Lights can raise this',
             () => pads.idle_brightness, v => (pads.idle_brightness = v), 0, 63));
         notes.add(this._combo('Aftertouch', 'Pressure while a pad is held', [
             ['off', 'Off'], ['poly', 'Polyphonic'], ['channel', 'Channel'],
@@ -387,12 +524,11 @@ export default class Mk1MidiPreferences extends ExtensionPreferences {
         const page = new Adw.PreferencesPage({title: 'Buttons', icon_name: 'input-gaming-symbolic'});
 
         for (const [section, list] of BUTTON_SECTIONS) {
-            const group = new Adw.PreferencesGroup({
-                title: section,
-                description: section === 'Groups' && this._cfg.group_mode === 'channel'
-                    ? 'Groups currently select the MIDI channel; these CCs are used in “Send CCs” mode.'
-                    : '',
-            });
+            const group = new Adw.PreferencesGroup({title: section});
+            if (section === 'Groups') {
+                this._groupsGroup = group;
+                this._syncGroupsNote();
+            }
             for (const [id, label] of list) {
                 const row = this._spin(label, null,
                     () => buttons.cc[id], v => (buttons.cc[id] = v), 0, 127);
@@ -415,5 +551,14 @@ export default class Mk1MidiPreferences extends ExtensionPreferences {
         }
         page.add(this._labels('Softkey Names', BUTTON_SECTIONS[3][1], buttons.labels));
         return page;
+    }
+
+    /** Kept in step with the General page's "Group Buttons" choice. */
+    _syncGroupsNote() {
+        if (!this._groupsGroup)
+            return;     // the Buttons page is built after General
+        this._groupsGroup.description = this._cfg.group_mode === 'channel'
+            ? 'Groups currently select the MIDI channel; these CCs are used in “Send CCs” mode.'
+            : '';
     }
 }

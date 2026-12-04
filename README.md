@@ -82,8 +82,8 @@ Group A a right click** whenever the daemon isn't running.
 ## Use
 
 * **SHIFT + CONTROL** on the MK1 toggles MIDI mode. While it is off, Shift and
-  Control glow dimly as a hint. In MIDI mode the pads glow at the lowest
-  brightness while idle.
+  Control glow dimly as a hint. In MIDI mode unlit pads and buttons glow
+  faintly so you can find them in the dark (*Settings → General → Lights*).
 * The **M** in the top bar shows the mode: accent-colored in MIDI mode, faded
   when the controller isn't connected. Click it for the current mode,
   *MIDI Mode* / *Off*, and *Settings*.

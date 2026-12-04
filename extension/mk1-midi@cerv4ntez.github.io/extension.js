@@ -35,11 +35,20 @@ const IFACE_XML = `
     <property name="Group" type="i" access="read"/>
     <property name="Channel" type="i" access="read"/>
     <property name="PortName" type="s" access="read"/>
+    <property name="Hotkey" type="as" access="read"/>
     <signal name="Pads"><arg type="ay" name="levels"/></signal>
     <signal name="Control"><arg type="s" name="label"/></signal>
   </interface>
 </node>`;
 const MaschineProxy = Gio.DBusProxy.makeProxyWrapper(IFACE_XML);
+
+// names printed on the unit where they differ from the protocol's
+const PRINTED_NAMES = {pad_mode: 'Keyboard'};
+
+/** "shift" -> "SHIFT", "pad_mode" -> "KEYBOARD", as printed on the Maschine. */
+function buttonName(name) {
+    return (PRINTED_NAMES[name] ?? name.replace(/_/g, ' ')).toUpperCase();
+}
 
 function logCallError(e) {
     console.warn(`mk1-midi: ${e.message}`);
@@ -151,8 +160,11 @@ const MaschineToggle = GObject.registerClass({
             proxy.connect('g-properties-changed', () => this._sync()),
             proxy.connect('notify::g-name-owner', () => this._sync()),
         ];
-        this._padsId = proxy.connectSignal('Pads', (p, sender, [levels]) =>
-            this._padGrid.setLevels(levels));
+        this._padsId = proxy.connectSignal('Pads', (p, sender, [levels]) => {
+            // a late signal must not relight the grid after MIDI mode went off
+            if (this.checked)
+                this._padGrid.setLevels(levels);
+        });
         this._controlId = proxy.connectSignal('Control', (p, sender, [label]) => {
             this._lastControl = label;
             this._syncStatus();
@@ -203,10 +215,18 @@ const MaschineToggle = GObject.registerClass({
         else if (!this._proxy.Connected)
             text = 'Plug in the Maschine MK1';
         else if (!this.checked)
-            text = 'Press SHIFT + CONTROL on the Maschine to enter MIDI mode';
+            text = `Press ${this._hotkeyText()} on the Maschine to enter MIDI mode`;
         else
             text = this._lastControl || 'Play something…';
         this._statusLabel.text = text;
+    }
+
+    _hotkeyText() {
+        // older daemons do not publish Hotkey; they always use the default
+        const hotkey = this._proxy?.Hotkey;
+        if (!Array.isArray(hotkey) || hotkey.length === 0)
+            return 'SHIFT + CONTROL';
+        return hotkey.map(buttonName).join(' + ');
     }
 
     destroy() {

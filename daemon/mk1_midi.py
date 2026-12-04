@@ -83,6 +83,10 @@ DEFAULT_CONFIG = {
         'clock': True,          # date (left) + time (right) when off or idle
         'idle_minutes': 2,      # MIDI mode: show the clock after this long untouched (0 = never)
     },
+    'leds': {
+        'min_brightness': True,         # MIDI mode: keep unlit pads/buttons faintly visible
+        'min_level': 8,                 # that floor, 0-63
+    },
     'pads': {
         'base_note': 36,        # pad 1 = C1 (GM kick)
         'threshold': 150,       # pressure that triggers a note (0-4095)
@@ -231,6 +235,7 @@ DBUS_XML = f'''
     <property name="Channel" type="i" access="read"/>
     <property name="PortName" type="s" access="read"/>
     <property name="Version" type="s" access="read"/>
+    <property name="Hotkey" type="as" access="read"/>
     <signal name="Pads"><arg type="ay" name="levels"/></signal>
     <signal name="Control"><arg type="s" name="label"/></signal>
   </interface>
@@ -726,7 +731,10 @@ class Daemon:
         self.sent_frames = [None, None]
         self._refresh_leds()
         self._screen_dirty()
-        self._notify('Channel')
+        changed = ['Channel']
+        if cfg['hotkey'] != old['hotkey']:
+            changed.append('Hotkey')
+        self._notify(*changed)
 
     # --- LEDs
 
@@ -746,10 +754,18 @@ class Daemon:
                 log(f'LED write failed: {e}')
         return GLib.SOURCE_REMOVE
 
+    def _min_level(self):
+        """Floor for unlit LEDs in MIDI mode, so the controls stay findable in the dark."""
+        leds = self.cfg['leds']
+        if not leds['min_brightness']:
+            return 0
+        return clamp(int(leds['min_level']), 0, LED_MAX)
+
     def _refresh_pad_led(self, n):
         level = 0
         if self.midi_mode and not self.screensaver:
             level = max(int(self.cfg['pads']['idle_brightness']),
+                        self._min_level(),
                         self.pads[n].level // 2,
                         self.remote_leds.get((self.group, f'pad_{n}'), 0))
         self._led(f'pad_{n}', level)
@@ -772,6 +788,7 @@ class Daemon:
         self._led('backlight', backlight)
         for n in self.pads:
             self._refresh_pad_led(n)
+        floor = self._min_level()
         for name in mk1usb.LED_POS:
             if name == 'backlight' or (name.startswith('pad_') and name[4:].isdigit()):
                 continue                # pads: _refresh_pad_led
@@ -783,7 +800,7 @@ class Daemon:
                     level = LED_MAX if self.latched.get((self.group, name)) else 0
                 elif name in self.held:
                     level = LED_MAX
-                level = max(level, self.remote_leds.get((self.group, name), 0))
+                level = max(level, floor, self.remote_leds.get((self.group, name), 0))
             elif not self.midi_mode and self.cfg['hint_leds'] and name in self.cfg['hotkey']:
                 level = LED_MAX if name in self.held else 8
             self._led(name, level)
@@ -879,6 +896,7 @@ class Daemon:
             'Channel': lambda: GLib.Variant('i', self.channel + 1),
             'PortName': lambda: GLib.Variant('s', self.cfg['port_name']),
             'Version': lambda: GLib.Variant('s', VERSION),
+            'Hotkey': lambda: GLib.Variant('as', [str(b) for b in self.cfg['hotkey']]),
         }[prop]()
 
     def _dbus_call(self, conn, sender, path, iface, method, params, invocation):
