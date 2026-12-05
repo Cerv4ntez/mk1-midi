@@ -803,7 +803,12 @@ class Daemon:
         self.apply_config(cfg)
         if base['profile'] != old_profile:
             log(f'profile: {base["profile"] or "none"}')
+            self._report(f'Profile: {self._profile_label() or "none"}', None)
             self._notify('Profile')
+
+    def _profile_label(self):
+        name = self.base['profile']
+        return self.profiles.get(name, name) if name else ''
 
     def set_profile(self, name):
         base = copy.deepcopy(self.base)
@@ -983,6 +988,7 @@ class Daemon:
             'show_clock': cfg['display']['clock'] and (not self.midi_mode or self.screensaver),
             'connected': self.connected,
             'port': cfg['port_name'],
+            'profile': self._profile_label(),
             'clock': cfg['display']['clock'],
             'hotkey': cfg['hotkey'],
             'group': 'ABCDEFGH'[self.group],

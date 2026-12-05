@@ -122,8 +122,13 @@ class Screens:
         dl.rounded_rectangle((2, 15, 27, 36), radius=3, fill=BRIGHT)
         self._centered(dl, 2, 27, 13, s['group'], self.large, 0)
         dl.text((34, 14), f"Channel {s['channel']}", font=self.medium, fill=BRIGHT)
-        dl.text((34, 28), self._fit(dl, s['port'], self.small, W - 36),
-                font=self.small, fill=DIM)
+        # the active app profile, or the port name without one
+        if s['profile']:
+            dl.text((34, 28), self._fit(dl, f"Profile: {s['profile']}", self.small_bold, W - 36),
+                    font=self.small_bold, fill=MID)
+        else:
+            dl.text((34, 28), self._fit(dl, s['port'], self.small, W - 36),
+                    font=self.small, fill=DIM)
 
         # right centre: last event + value bar
         event, value = s['event'], s['event_value']
@@ -152,7 +157,8 @@ class Screens:
         right, dr = self._image()
         dl.text((6, 4), 'MK1 MIDI', font=self.large, fill=BRIGHT)
         dl.text((8, 32), 'MIDI mode off', font=self.medium, fill=MID)
-        dl.text((8, 50), self._fit(dl, f"port: {s['port']}", self.small, W - 10),
+        bottom = f"profile: {s['profile']}" if s['profile'] else f"port: {s['port']}"
+        dl.text((8, 50), self._fit(dl, bottom, self.small, W - 10),
                 font=self.small, fill=DIM)
 
         if s['clock']:
