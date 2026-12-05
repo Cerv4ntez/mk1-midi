@@ -78,6 +78,8 @@ def set_path(obj, path, value):
 
 
 def install(name, path):
+    if not name or '/' in name or name.startswith('.'):
+        sys.exit(f'Invalid profile name {name!r}: use a plain name such as "ableton".')
     read_json(path)                 # refuse to install something broken
     PROFILE_DIR.mkdir(parents=True, exist_ok=True)
     dest = PROFILE_DIR / f'{name}.json'

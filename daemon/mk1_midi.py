@@ -154,6 +154,8 @@ def merge_config(override):
     # exactly [left, right]: a hand-edited one-element list would otherwise
     # crash the display thread on the right screen
     cfg['display']['contrast'] = (contrast * 2)[:2]
+    if not isinstance(cfg['profile'], str):     # hand-edited or sent over D-Bus
+        cfg['profile'] = ''
     return cfg
 
 
@@ -186,7 +188,7 @@ def load_profile(name):
     """The settings profiles/<name>.json overrides; {} for no profile."""
     if not name:
         return {}
-    if '/' in name or name.startswith('.'):
+    if not isinstance(name, str) or '/' in name or name.startswith('.'):
         raise ValueError(f'invalid profile name {name!r}')
     path = PROFILE_DIR / f'{name}.json'
     try:
@@ -506,7 +508,7 @@ class Daemon:
                     for b in hotkey:
                         cc = self.cfg['buttons']['cc'].get(b)
                         if b != name and b not in self.swallowed and cc is not None \
-                                and not self._sends_release(b):
+                                and self._sends_release(b):
                             self._send([0xB0 | self.channel, cc, 0])
                 self.swallowed.update(hotkey)
                 self.set_midi_mode(not self.midi_mode)
@@ -536,6 +538,8 @@ class Daemon:
         elif name in self.cfg['buttons']['press_only']:
             if not down:
                 self._refresh_leds()    # the held-button light goes out
+                if name in SOFTKEYS:
+                    self._screen_dirty()
                 return
             value = 127
         else:
@@ -748,7 +752,7 @@ class Daemon:
         if self.midi_mode:
             for name in self.held - self.swallowed:
                 cc = self.cfg['buttons']['cc'].get(name)
-                if cc is not None and not self._sends_release(name) \
+                if cc is not None and self._sends_release(name) \
                         and not (name in GROUPS and self.cfg['group_mode'] == 'channel'):
                     self._send([0xB0 | self.channel, cc, 0])
 
@@ -829,8 +833,11 @@ class Daemon:
             try:
                 overlay = load_profile(name)
             except ValueError as e:
-                log(f'{e}; leaving the profile')
-                self.set_profile('')
+                if name not in profiles:    # removed: leave it
+                    log(f'{e}; leaving the profile')
+                    self.set_profile('')
+                else:                       # mid-edit or a typo: keep the last good one
+                    log(f'{e}; keeping its previous settings until it is fixed')
             else:
                 if overlay != self.overlay:
                     self.overlay = overlay

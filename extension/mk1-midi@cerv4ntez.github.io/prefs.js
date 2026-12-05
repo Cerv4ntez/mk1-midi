@@ -147,7 +147,12 @@ export default class Mk1MidiPreferences extends ExtensionPreferences {
             });
             const [json] = await this._proxy.GetConfigAsync();
             this._setConfig(JSON.parse(json));
-            this._proxy.connect('g-properties-changed', () => this._syncProfile());
+            this._proxy.connect('g-properties-changed', (proxy, changed) => {
+                // only a profile switch made elsewhere; other properties change
+                // all the time (group buttons, the Channel sent after each save)
+                if (changed.lookup_value('Profile', null))
+                    this._syncProfile();
+            });
         } catch (e) {
             window.add(this._errorPage('Daemon Not Reachable',
                 'Start it with “systemctl --user start mk1-midi”, then reopen these settings.', e));
@@ -387,9 +392,14 @@ export default class Mk1MidiPreferences extends ExtensionPreferences {
             return;
         // not an edit made here: keep it out of what this window saves
         this._cfg.profile = this._base.profile = name;
-        const index = this._profileOptions.findIndex(([n]) => n === name);
-        if (index >= 0)
-            this._profileRow.selected = index;
+        let index = this._profileOptions.findIndex(([n]) => n === name);
+        if (index < 0) {    // installed after this window opened
+            const entry = (this._proxy.Profiles ?? []).find(([n]) => n === name);
+            this._profileOptions.push([name, entry ? entry[1] : name]);
+            this._profileRow.model.append(entry ? entry[1] : name);
+            index = this._profileOptions.length - 1;
+        }
+        this._profileRow.selected = index;
         this._syncProfileNote();
     }
 

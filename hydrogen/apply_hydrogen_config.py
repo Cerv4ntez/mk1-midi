@@ -40,7 +40,12 @@ MIDI_DRIVER = {
 
 
 def hydrogen_running():
-    return subprocess.run(['pgrep', '-x', 'hydrogen'], capture_output=True).returncode == 0
+    try:
+        return subprocess.run(['pgrep', '-x', 'hydrogen'], capture_output=True).returncode == 0
+    except FileNotFoundError:
+        print('Note: pgrep is not installed, so this cannot check whether Hydrogen is '
+              'running. Make sure it is closed.')
+        return False
 
 
 def set_child(parent, tag, text):
