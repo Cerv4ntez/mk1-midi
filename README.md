@@ -146,6 +146,14 @@ switches to it:
 | Ableton Live 12 | [ableton/](ableton/README.md) | a Remote Script: transport, tracks, devices, mixer, LEDs |
 | Ardour 8/9 | [ardour/](ardour/README.md) | a Generic MIDI map: track gain, mute, solo, rec arm, banks, transport |
 | Hydrogen 1.2 | [hydrogen/](hydrogen/README.md) | its MIDI ports and mapping: instrument volume and mute, patterns, transport |
+| Bitwig Studio | [bitwig/](bitwig/README.md) | a controller script mirroring the Ableton layout: devices, mixer, transport, note repeat |
+| REAPER 7 | [reaper/](reaper/README.md) | a background ReaScript: FX parameters, mixer, transport, markers |
+| Renoise 3.4+ | [renoise/](renoise/README.md) | a tool: device parameters, tracks, transport, pattern and edit settings |
+| Mixxx 2.4/2.5 | [mixxx/](mixxx/README.md) | a DJ mapping: 4 decks, hot cues and samplers on the pads, EQ, loops |
+
+Ardour, Hydrogen and REAPER were checked against the installed versions; Bitwig, Renoise and
+Mixxx were written against their published APIs without the apps at hand. Each README says
+what has and has not been tried.
 
 A profile may set anything in `config.json` except `port_name` and `profile`, plus a
 `label` for the menus. To make one, copy one of the `profile.json` files, then run
@@ -176,7 +184,7 @@ the file is saved.
 | `extension/mk1-midi@cerv4ntez.github.io/` | GNOME Shell extension and preferences |
 | `system/70-maschine-mk1.rules` | udev rule: USB access, hide the MK1 from libinput |
 | `install.sh`, `uninstall.sh` | per-user install |
-| `ableton/`, `ardour/`, `hydrogen/` | app integrations: mapping, profile, installer |
+| `ableton/`, `ardour/`, `bitwig/`, `hydrogen/`, `mixxx/`, `reaper/`, `renoise/` | app integrations: mapping, profile, installer |
 | `tools/mk1_profile.py` | installs and switches profiles over D-Bus |
 
 ## Credits

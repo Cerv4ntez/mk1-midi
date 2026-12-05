@@ -1,0 +1,87 @@
+{
+  "label": "Bitwig Studio",
+  "start_in_midi_mode": true,
+  "group_mode": "cc",
+  "channel": 1,
+  "pads": {
+    "base_note": 36
+  },
+  "knobs": {
+    "mode": "relative",
+    "cc": {
+      "knob_1": 14,
+      "knob_2": 15,
+      "knob_3": 16,
+      "knob_4": 17,
+      "knob_5": 18,
+      "knob_6": 19,
+      "knob_7": 20,
+      "knob_8": 21,
+      "volume": 7,
+      "tempo": 22,
+      "swing": 23
+    },
+    "labels": {
+      "volume": "Master",
+      "tempo": "Tempo",
+      "swing": "Shuffle"
+    }
+  },
+  "buttons": {
+    "cc": {
+      "mute": 24,
+      "solo": 25,
+      "select": 26,
+      "duplicate": 27,
+      "navigate": 28,
+      "pad_mode": 29,
+      "pattern": 30,
+      "scene": 31,
+      "control": 85,
+      "step": 86,
+      "browse": 87,
+      "sampling": 88,
+      "nav_left": 89,
+      "nav_right": 90,
+      "autowrite": 118,
+      "snap": 119,
+      "softkey_1": 102,
+      "softkey_2": 103,
+      "softkey_3": 104,
+      "softkey_4": 105,
+      "softkey_5": 106,
+      "softkey_6": 107,
+      "softkey_7": 108,
+      "softkey_8": 109,
+      "restart": 110,
+      "step_left": 111,
+      "step_right": 112,
+      "grid": 113,
+      "play": 114,
+      "rec": 115,
+      "erase": 116,
+      "shift": 117,
+      "note_repeat": 9,
+      "group_a": 52,
+      "group_b": 53,
+      "group_c": 54,
+      "group_d": 55,
+      "group_e": 56,
+      "group_f": 57,
+      "group_g": 58,
+      "group_h": 59
+    },
+    "toggle": [],
+    "press_only": [],
+    "labels": {
+      "softkey_1": "Device",
+      "softkey_2": "Volume",
+      "softkey_3": "Pan",
+      "softkey_4": "Send A",
+      "softkey_5": "Send B",
+      "softkey_6": "Track",
+      "softkey_7": "< Page",
+      "softkey_8": "Page >"
+    }
+  }
+}

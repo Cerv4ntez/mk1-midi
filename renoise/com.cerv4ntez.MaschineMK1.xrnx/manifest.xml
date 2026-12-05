@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<RenoiseScriptingTool doc_version="0">
+  <Id>com.cerv4ntez.MaschineMK1</Id>
+  <ApiVersion>6.1</ApiVersion>
+  <Version>1.0</Version>
+  <Author>Cerv4ntez [https://github.com/Cerv4ntez/mk1-midi]</Author>
+  <Name>Maschine MK1 (mk1-midi)</Name>
+  <Category>Control, Hardware, MIDI</Category>
+  <Description>
+    Native Instruments Maschine MK1 under the mk1-midi daemon on Linux: transport,
+    edit and loop toggles, track and instrument selection, device parameters on the
+    knobs, with LED feedback. Pads play notes through Renoise&apos;s own MIDI input.
+  </Description>
+  <Platform>Linux</Platform>
+  <License>GPL-2.0-or-later</License>
+</RenoiseScriptingTool>

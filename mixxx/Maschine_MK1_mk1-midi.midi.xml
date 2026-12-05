@@ -1,0 +1,746 @@
+<?xml version="1.0" encoding="utf-8"?>
+<MixxxMIDIPreset schemaVersion="1" mixxxVersion="2.4.0">
+    <info>
+        <name>Maschine MK1 (mk1-midi)</name>
+        <author>mk1-midi</author>
+        <description>Native Instruments Maschine MK1 through the mk1-midi Linux daemon (profile "mixxx"): 4 decks, hotcues, samplers, loops, EQ, effects, LED feedback. Ports: Maschine MK1 MIDI Out (input), Maschine MK1 Feedback LED Feedback In (output).</description>
+    </info>
+    <controller id="MaschineMK1">
+        <scriptfiles>
+            <file filename="Maschine-MK1-mk1-midi-scripts.js" functionprefix="MaschineMK1"/>
+        </scriptfiles>
+        <controls>
+            <control>
+                <description>SHIFT - modifier</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.shiftButton</key>
+                <status>0xB0</status>
+                <midino>0x75</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>GROUP A - select deck 1</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.groupButton</key>
+                <status>0xB0</status>
+                <midino>0x34</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>GROUP B - select deck 2</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.groupButton</key>
+                <status>0xB0</status>
+                <midino>0x35</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>GROUP C - select deck 3</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.groupButton</key>
+                <status>0xB0</status>
+                <midino>0x36</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>GROUP D - select deck 4</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.groupButton</key>
+                <status>0xB0</status>
+                <midino>0x37</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>GROUP E - effect unit 1 on/off for the current deck</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.groupButton</key>
+                <status>0xB0</status>
+                <midino>0x38</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>GROUP F - effect unit 2 on/off for the current deck</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.groupButton</key>
+                <status>0xB0</status>
+                <midino>0x39</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>GROUP G - effect unit 3 on/off for the current deck</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.groupButton</key>
+                <status>0xB0</status>
+                <midino>0x3A</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>GROUP H - effect unit 4 on/off for the current deck</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.groupButton</key>
+                <status>0xB0</status>
+                <midino>0x3B</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>PLAY - play/pause</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.play</key>
+                <status>0xB0</status>
+                <midino>0x72</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>RESTART - cue (CDJ)</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.restart</key>
+                <status>0xB0</status>
+                <midino>0x6E</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>STEP LEFT - beatjump backward</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.stepLeft</key>
+                <status>0xB0</status>
+                <midino>0x6F</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>STEP RIGHT - beatjump forward</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.stepRight</key>
+                <status>0xB0</status>
+                <midino>0x70</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>GRID - sync lock on/off; SHIFT: beat sync once</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.grid</key>
+                <status>0xB0</status>
+                <midino>0x71</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>REC - recording on/off</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.rec</key>
+                <status>0xB0</status>
+                <midino>0x73</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>ERASE - reset EQs and filter; SHIFT: eject (stopped deck only)</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.erase</key>
+                <status>0xB0</status>
+                <midino>0x74</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>MUTE - headphone cue (PFL)</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.mute</key>
+                <status>0xB0</status>
+                <midino>0x18</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>SOLO - keylock</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.solo</key>
+                <status>0xB0</status>
+                <midino>0x19</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>BROWSE - load selected track; SHIFT: go to item</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.browse</key>
+                <status>0xB0</status>
+                <midino>0x57</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>NAVIGATE LEFT - library focus backward</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.navLeft</key>
+                <status>0xB0</status>
+                <midino>0x59</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>NAVIGATE RIGHT - library focus forward</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.navRight</key>
+                <status>0xB0</status>
+                <midino>0x5A</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>SOFTKEY 1 - beatloop 1</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.softkey</key>
+                <status>0xB0</status>
+                <midino>0x66</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>SOFTKEY 2 - beatloop 2</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.softkey</key>
+                <status>0xB0</status>
+                <midino>0x67</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>SOFTKEY 3 - beatloop 4</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.softkey</key>
+                <status>0xB0</status>
+                <midino>0x68</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>SOFTKEY 4 - beatloop 8</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.softkey</key>
+                <status>0xB0</status>
+                <midino>0x69</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>SOFTKEY 5 - loop halve</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.softkey</key>
+                <status>0xB0</status>
+                <midino>0x6A</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>SOFTKEY 6 - loop double</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.softkey</key>
+                <status>0xB0</status>
+                <midino>0x6B</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>SOFTKEY 7 - reloop toggle</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.softkey</key>
+                <status>0xB0</status>
+                <midino>0x6C</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>SOFTKEY 8 - quantize</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.softkey</key>
+                <status>0xB0</status>
+                <midino>0x6D</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>NOTE REPEAT - reverse roll while held</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.noteRepeat</key>
+                <status>0xB0</status>
+                <midino>0x09</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>KNOB 1 (relative) - EQ high</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.eqHigh</key>
+                <status>0xB0</status>
+                <midino>0x0E</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>KNOB 2 (relative) - EQ mid</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.eqMid</key>
+                <status>0xB0</status>
+                <midino>0x0F</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>KNOB 3 (relative) - EQ low</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.eqLow</key>
+                <status>0xB0</status>
+                <midino>0x10</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>KNOB 4 (relative) - quick effect (filter)</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.filter</key>
+                <status>0xB0</status>
+                <midino>0x11</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>KNOB 5 (relative) - pregain</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.pregain</key>
+                <status>0xB0</status>
+                <midino>0x12</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>KNOB 6 (relative) - deck volume</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.volume</key>
+                <status>0xB0</status>
+                <midino>0x13</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>KNOB 7 (relative) - pitch (rate)</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.rate</key>
+                <status>0xB0</status>
+                <midino>0x14</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>KNOB 8 (relative) - crossfader</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.crossfader</key>
+                <status>0xB0</status>
+                <midino>0x15</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>VOLUME KNOB (relative) - main gain</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.mainGain</key>
+                <status>0xB0</status>
+                <midino>0x07</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>TEMPO KNOB (relative) - library scroll; SHIFT: by page</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.library</key>
+                <status>0xB0</status>
+                <midino>0x16</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>SWING KNOB (relative) - headphone mix</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.headMix</key>
+                <status>0xB0</status>
+                <midino>0x17</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>PAD 1 press - hotcue 1</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.pad</key>
+                <status>0x90</status>
+                <midino>0x24</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>PAD 1 release - hotcue 1</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.pad</key>
+                <status>0x80</status>
+                <midino>0x24</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>PAD 2 press - hotcue 2</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.pad</key>
+                <status>0x90</status>
+                <midino>0x25</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>PAD 2 release - hotcue 2</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.pad</key>
+                <status>0x80</status>
+                <midino>0x25</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>PAD 3 press - hotcue 3</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.pad</key>
+                <status>0x90</status>
+                <midino>0x26</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>PAD 3 release - hotcue 3</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.pad</key>
+                <status>0x80</status>
+                <midino>0x26</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>PAD 4 press - hotcue 4</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.pad</key>
+                <status>0x90</status>
+                <midino>0x27</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>PAD 4 release - hotcue 4</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.pad</key>
+                <status>0x80</status>
+                <midino>0x27</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>PAD 5 press - hotcue 5</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.pad</key>
+                <status>0x90</status>
+                <midino>0x28</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>PAD 5 release - hotcue 5</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.pad</key>
+                <status>0x80</status>
+                <midino>0x28</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>PAD 6 press - hotcue 6</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.pad</key>
+                <status>0x90</status>
+                <midino>0x29</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>PAD 6 release - hotcue 6</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.pad</key>
+                <status>0x80</status>
+                <midino>0x29</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>PAD 7 press - hotcue 7</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.pad</key>
+                <status>0x90</status>
+                <midino>0x2A</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>PAD 7 release - hotcue 7</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.pad</key>
+                <status>0x80</status>
+                <midino>0x2A</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>PAD 8 press - hotcue 8</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.pad</key>
+                <status>0x90</status>
+                <midino>0x2B</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>PAD 8 release - hotcue 8</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.pad</key>
+                <status>0x80</status>
+                <midino>0x2B</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>PAD 9 press - sampler 1</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.pad</key>
+                <status>0x90</status>
+                <midino>0x2C</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>PAD 9 release - sampler 1</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.pad</key>
+                <status>0x80</status>
+                <midino>0x2C</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>PAD 10 press - sampler 2</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.pad</key>
+                <status>0x90</status>
+                <midino>0x2D</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>PAD 10 release - sampler 2</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.pad</key>
+                <status>0x80</status>
+                <midino>0x2D</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>PAD 11 press - sampler 3</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.pad</key>
+                <status>0x90</status>
+                <midino>0x2E</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>PAD 11 release - sampler 3</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.pad</key>
+                <status>0x80</status>
+                <midino>0x2E</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>PAD 12 press - sampler 4</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.pad</key>
+                <status>0x90</status>
+                <midino>0x2F</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>PAD 12 release - sampler 4</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.pad</key>
+                <status>0x80</status>
+                <midino>0x2F</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>PAD 13 press - sampler 5</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.pad</key>
+                <status>0x90</status>
+                <midino>0x30</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>PAD 13 release - sampler 5</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.pad</key>
+                <status>0x80</status>
+                <midino>0x30</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>PAD 14 press - sampler 6</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.pad</key>
+                <status>0x90</status>
+                <midino>0x31</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>PAD 14 release - sampler 6</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.pad</key>
+                <status>0x80</status>
+                <midino>0x31</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>PAD 15 press - sampler 7</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.pad</key>
+                <status>0x90</status>
+                <midino>0x32</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>PAD 15 release - sampler 7</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.pad</key>
+                <status>0x80</status>
+                <midino>0x32</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>PAD 16 press - sampler 8</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.pad</key>
+                <status>0x90</status>
+                <midino>0x33</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+            <control>
+                <description>PAD 16 release - sampler 8</description>
+                <group>[Master]</group>
+                <key>MaschineMK1.pad</key>
+                <status>0x80</status>
+                <midino>0x33</midino>
+                <options>
+                    <script-binding/>
+                </options>
+            </control>
+        </controls>
+        <outputs/>
+    </controller>
+</MixxxMIDIPreset>

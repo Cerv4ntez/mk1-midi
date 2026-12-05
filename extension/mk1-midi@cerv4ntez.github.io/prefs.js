@@ -368,8 +368,8 @@ export default class Mk1MidiPreferences extends ExtensionPreferences {
         const group = this._profileGroupWidget;
         const name = this._cfg.profile;
         if (!name) {
-            group.description = 'Install app profiles with the installers in the ableton/, ' +
-                'ardour/ and hydrogen/ folders of the project.';
+            group.description = 'Install app profiles with the installer in each app’s folder of the ' +
+                'project (ableton/, ardour/, bitwig/, hydrogen/, mixxx/, reaper/, renoise/).';
             return;
         }
         try {
