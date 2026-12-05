@@ -76,8 +76,8 @@ kernel driver owns it: the kernel reports the MK1's buttons with codes that
 overlap mouse buttons, so without the rule **Note Repeat is a left click and
 Group A a right click** whenever the daemon isn't running.
 
-`./uninstall.sh` removes everything except your mapping in
-`~/.config/mk1-midi/config.json`.
+`./uninstall.sh` removes everything except your settings and profiles in
+`~/.config/mk1-midi/`.
 
 ## Use
 
@@ -124,13 +124,33 @@ pad hit or knob turn (plus half a second of turning) sends no MIDI.
 | Auto Write, Snap, Note Repeat | CC 118, 119, 9 |
 
 Everything is editable in the extension's Settings: velocity curve, thresholds,
-aftertouch, relative knobs, latching buttons, the hotkey and more.
+aftertouch, relative knobs, latching or press-only buttons, the hotkey and more.
 
 **LED feedback:** notes sent *to* "Maschine MK1 Feedback" light the matching
 pad, and CCs light the matching button.
 
-**Ableton Live:** `ableton/` has a Remote Script that drives Live's transport,
-tracks, devices and LEDs from the MK1. See [ableton/README.md](ableton/README.md).
+## App profiles
+
+Different apps want different settings: Ableton's script needs relative knobs,
+Hydrogen only understands absolute ones. A **profile** is a small JSON file in
+`~/.config/mk1-midi/profiles/` holding just the settings one app needs. While it is
+active it is laid over your own settings, which stay untouched underneath; switch
+between profiles (or back to **None**) from the MK1 MIDI menu in the top bar, in Quick
+Settings, or in *Settings → General*.
+
+Each app folder has an installer that sets the app up, installs its profile and
+switches to it:
+
+| App | Folder | What it sets up |
+|---|---|---|
+| Ableton Live 12 | [ableton/](ableton/README.md) | a Remote Script: transport, tracks, devices, mixer, LEDs |
+| Ardour 8/9 | [ardour/](ardour/README.md) | a Generic MIDI map: track gain, mute, solo, rec arm, banks, transport |
+| Hydrogen 1.2 | [hydrogen/](hydrogen/README.md) | its MIDI ports and mapping: instrument volume and mute, patterns, transport |
+
+A profile may set anything in `config.json` except `port_name` and `profile`, plus a
+`label` for the menus. To make one, copy one of the `profile.json` files, then run
+`tools/mk1_profile.py install NAME FILE`. Edits to an active profile apply as soon as
+the file is saved.
 
 ## Troubleshooting
 
@@ -156,7 +176,8 @@ tracks, devices and LEDs from the MK1. See [ableton/README.md](ableton/README.md
 | `extension/mk1-midi@cerv4ntez.github.io/` | GNOME Shell extension and preferences |
 | `system/70-maschine-mk1.rules` | udev rule: USB access, hide the MK1 from libinput |
 | `install.sh`, `uninstall.sh` | per-user install |
-| `ableton/` | Ableton Live Remote Script and its installer |
+| `ableton/`, `ardour/`, `hydrogen/` | app integrations: mapping, profile, installer |
+| `tools/mk1_profile.py` | installs and switches profiles over D-Bus |
 
 ## Credits
 

@@ -30,12 +30,15 @@ const IFACE_XML = `
     <method name="Toggle"/>
     <method name="SelectGroup"><arg type="i" name="index" direction="in"/></method>
     <method name="Panic"/>
+    <method name="SetProfile"><arg type="s" name="name" direction="in"/></method>
     <property name="Connected" type="b" access="read"/>
     <property name="MidiMode" type="b" access="read"/>
     <property name="Group" type="i" access="read"/>
     <property name="Channel" type="i" access="read"/>
     <property name="PortName" type="s" access="read"/>
     <property name="Hotkey" type="as" access="read"/>
+    <property name="Profile" type="s" access="read"/>
+    <property name="Profiles" type="a(ss)" access="read"/>
     <signal name="Pads"><arg type="ay" name="levels"/></signal>
     <signal name="Control"><arg type="s" name="label"/></signal>
   </interface>
@@ -52,6 +55,52 @@ function buttonName(name) {
 
 function logCallError(e) {
     console.warn(`mk1-midi: ${e.message}`);
+}
+
+/** The active profile's label, or '' for none (or an older daemon). */
+function profileLabel(proxy) {
+    const name = proxy?.Profile;
+    if (!name)
+        return '';
+    const entry = (proxy.Profiles ?? []).find(([n]) => n === name);
+    return entry ? entry[1] : name;
+}
+
+/**
+ * "Profile" choices in a menu: None plus every installed profile, the active
+ * one dotted. Hidden while there are no profiles (or the daemon is older).
+ */
+class ProfileSection extends PopupMenu.PopupMenuSection {
+    constructor() {
+        super();
+        this._proxy = null;
+        this._key = null;
+    }
+
+    setProxy(proxy) {
+        this._proxy = proxy;
+    }
+
+    sync() {
+        const proxy = this._proxy;
+        const profiles = proxy?.g_name_owner ? proxy.Profiles ?? [] : [];
+        const active = proxy?.Profile ?? '';
+        // rebuild only on a real change, not on every group/mode update
+        const key = JSON.stringify([profiles, active]);
+        if (key === this._key)
+            return;
+        this._key = key;
+        this.removeAll();
+        if (profiles.length === 0)
+            return;
+        this.addMenuItem(new PopupMenu.PopupSeparatorMenuItem('Profile'));
+        for (const [name, label] of [['', 'None'], ...profiles]) {
+            const item = this.addAction(label, () =>
+                this._proxy?.SetProfileAsync(name).catch(logCallError));
+            item.setOrnament(name === active
+                ? PopupMenu.Ornament.DOT : PopupMenu.Ornament.NO_DOT);
+        }
+    }
 }
 
 /** 4x4 pad grid laid out like the hardware: pad 1 bottom-left. */
@@ -137,6 +186,9 @@ const MaschineToggle = GObject.registerClass({
         statusItem.add_child(this._statusLabel);
         this.menu.addMenuItem(statusItem);
 
+        this._profiles = new ProfileSection();
+        this.menu.addMenuItem(this._profiles);
+
         this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
         this.menu.addAction('All Notes Off', () =>
             this._proxy?.PanicAsync().catch(logCallError));
@@ -156,6 +208,7 @@ const MaschineToggle = GObject.registerClass({
 
     setProxy(proxy) {
         this._proxy = proxy;
+        this._profiles.setProxy(proxy);
         this._proxySignals = [
             proxy.connect('g-properties-changed', () => this._sync()),
             proxy.connect('notify::g-name-owner', () => this._sync()),
@@ -186,6 +239,8 @@ const MaschineToggle = GObject.registerClass({
             this.subtitle = 'Daemon not running';
         else if (!connected)
             this.subtitle = 'Not connected';
+        else if (this.checked && profileLabel(proxy))
+            this.subtitle = `${profileLabel(proxy)} · Group ${GROUP_NAMES[proxy.Group] ?? '?'}`;
         else if (this.checked)
             this.subtitle = `Group ${GROUP_NAMES[proxy.Group] ?? '?'} · Ch ${proxy.Channel}`;
         else
@@ -203,6 +258,7 @@ const MaschineToggle = GObject.registerClass({
         });
         if (!this.checked)
             this._padGrid.setLevels([]);
+        this._profiles.sync();
         this._syncStatus();
         this.emit('mode-changed');
     }
@@ -293,6 +349,9 @@ class MaschineButton extends PanelMenu.Button {
             return item;
         });
 
+        this._profiles = new ProfileSection();
+        this.menu.addMenuItem(this._profiles);
+
         this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
         this.menu.addAction('Settings', () => this._extension.openPreferences());
         this._sync();
@@ -300,6 +359,7 @@ class MaschineButton extends PanelMenu.Button {
 
     setProxy(proxy) {
         this._proxy = proxy;
+        this._profiles.setProxy(proxy);
         this._proxySignals = [
             proxy.connect('g-properties-changed', () => this._sync()),
             proxy.connect('notify::g-name-owner', () => this._sync()),
@@ -318,7 +378,10 @@ class MaschineButton extends PanelMenu.Button {
         else if (!connected)
             this._status.label.text = 'Maschine MK1 · not connected';
         else if (midi)
-            this._status.label.text = `MIDI Mode · Group ${GROUP_NAMES[proxy.Group] ?? '?'} · Ch ${proxy.Channel}`;
+            this._status.label.text = [
+                'MIDI Mode', profileLabel(proxy),
+                `Group ${GROUP_NAMES[proxy.Group] ?? '?'}`, `Ch ${proxy.Channel}`,
+            ].filter(Boolean).join(' · ');
         else
             this._status.label.text = 'Maschine MK1 · Off';
 
@@ -332,6 +395,7 @@ class MaschineButton extends PanelMenu.Button {
         else
             this._icon.remove_style_class_name('maschine-icon-active');
         this._icon.opacity = connected ? 255 : 128;
+        this._profiles.sync();
     }
 
     destroy() {

@@ -17,4 +17,4 @@ rm -rf "$DATA/mk1-midi"
 if [[ -f /etc/udev/rules.d/70-maschine-mk1.rules ]]; then
     sudo rm -f /etc/udev/rules.d/70-maschine-mk1.rules && sudo udevadm control --reload-rules
 fi
-echo "Removed. Your mapping is still in $CONF/mk1-midi/config.json"
+echo "Removed. Your settings and profiles are still in $CONF/mk1-midi/"

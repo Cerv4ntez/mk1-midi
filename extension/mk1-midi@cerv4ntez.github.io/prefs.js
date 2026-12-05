@@ -19,6 +19,11 @@ const IFACE_XML = `
     <method name="GetConfig"><arg type="s" name="json" direction="out"/></method>
     <method name="GetDefaultConfig"><arg type="s" name="json" direction="out"/></method>
     <method name="SetConfig"><arg type="s" name="json" direction="in"/></method>
+    <method name="GetProfileOverlay">
+      <arg type="s" name="name" direction="in"/><arg type="s" name="json" direction="out"/>
+    </method>
+    <property name="Profile" type="s" access="read"/>
+    <property name="Profiles" type="a(ss)" access="read"/>
   </interface>
 </node>`;
 const MaschineProxy = Gio.DBusProxy.makeProxyWrapper(IFACE_XML);
@@ -53,6 +58,31 @@ const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 
 const noteName = n => `${NOTE_NAMES[n % 12]}${Math.floor(n / 12) - 2}`;
 
 const clone = v => JSON.parse(JSON.stringify(v));
+// what a profile's settings are called on these pages
+const SETTING_NAMES = {
+    'hotkey': 'hotkey', 'start_in_midi_mode': 'start in MIDI mode', 'hint_leds': 'hotkey hint',
+    'group_mode': 'group buttons', 'channel': 'MIDI channel', 'display': 'screens',
+    'leds': 'lights', 'pads': 'pads', 'knobs.mode': 'knob mode', 'knobs.turns': 'knob turns',
+    'knobs.cc': 'knob CCs', 'knobs.labels': 'knob names', 'buttons.cc': 'button CCs',
+    'buttons.toggle': 'latching buttons', 'buttons.press_only': 'press-only buttons',
+    'buttons.labels': 'softkey names',
+};
+
+/** "knob mode, group buttons, …" for the settings a profile overrides. */
+function describeOverlay(overlay) {
+    const names = [];
+    for (const [key, value] of Object.entries(overlay)) {
+        const nested = isObject(value) && !SETTING_NAMES[key]
+            ? Object.keys(value).map(k => `${key}.${k}`) : [key];
+        for (const path of nested) {
+            const name = SETTING_NAMES[path] ?? path;
+            if (!names.includes(name))
+                names.push(name);
+        }
+    }
+    return names.join(', ');
+}
+
 const isObject = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 /** [path, value] for every leaf that differs; value undefined = deleted.
@@ -113,10 +143,11 @@ export default class Mk1MidiPreferences extends ExtensionPreferences {
             this._proxy = await new Promise((resolve, reject) => {
                 new MaschineProxy(Gio.DBus.session, BUS_NAME, OBJ_PATH,
                     (proxy, error) => (error ? reject(error) : resolve(proxy)),
-                    null, Gio.DBusProxyFlags.DO_NOT_LOAD_PROPERTIES);
+                    null, Gio.DBusProxyFlags.DO_NOT_AUTO_START);
             });
             const [json] = await this._proxy.GetConfigAsync();
             this._setConfig(JSON.parse(json));
+            this._proxy.connect('g-properties-changed', () => this._syncProfile());
         } catch (e) {
             window.add(this._errorPage('Daemon Not Reachable',
                 'Start it with “systemctl --user start mk1-midi”, then reopen these settings.', e));
@@ -309,6 +340,59 @@ export default class Mk1MidiPreferences extends ExtensionPreferences {
         return group;
     }
 
+    /** Pick the active profile; says which settings on these pages it overrides. */
+    _profileGroup() {
+        const cfg = this._cfg;
+        const options = [['', 'None'], ...(this._proxy.Profiles ?? [])];
+        if (cfg.profile && !options.some(([name]) => name === cfg.profile))
+            options.push([cfg.profile, cfg.profile]);
+        this._profileOptions = options;
+        this._profileGroupWidget = new Adw.PreferencesGroup({title: 'Profile'});
+        this._profileRow = this._combo('Active Profile',
+            'Settings for one app, laid over the ones on these pages', options,
+            () => cfg.profile, v => {
+                cfg.profile = v;
+                this._syncProfileNote();
+            });
+        this._profileGroupWidget.add(this._profileRow);
+        this._syncProfileNote();
+        return this._profileGroupWidget;
+    }
+
+    async _syncProfileNote() {
+        const group = this._profileGroupWidget;
+        const name = this._cfg.profile;
+        if (!name) {
+            group.description = 'Install app profiles with the installers in the ableton/, ' +
+                'ardour/ and hydrogen/ folders of the project.';
+            return;
+        }
+        try {
+            const [json] = await this._proxy.GetProfileOverlayAsync(name);
+            if (this._cfg.profile !== name)
+                return;     // changed again meanwhile
+            const what = describeOverlay(JSON.parse(json));
+            group.description = what
+                ? `This profile overrides: ${what}. Those settings below apply when no profile is active.`
+                : 'This profile changes no settings.';
+        } catch (e) {
+            group.description = `Cannot read this profile: ${e.message}`;
+        }
+    }
+
+    /** Follow a profile switched elsewhere (top bar, Quick Settings, an installer). */
+    _syncProfile() {
+        const name = this._proxy.Profile;
+        if (name === undefined || name === this._cfg.profile || !this._profileRow)
+            return;
+        // not an edit made here: keep it out of what this window saves
+        this._cfg.profile = this._base.profile = name;
+        const index = this._profileOptions.findIndex(([n]) => n === name);
+        if (index >= 0)
+            this._profileRow.selected = index;
+        this._syncProfileNote();
+    }
+
     /** A floor for unlit LEDs in MIDI mode, for playing in the dark. */
     _lightsGroup(leds) {
         const group = new Adw.PreferencesGroup({
@@ -365,6 +449,9 @@ export default class Mk1MidiPreferences extends ExtensionPreferences {
             title: 'MIDI Mode',
             description: 'The hotkey toggles MIDI mode from the hardware, like on Windows.',
         });
+        if (cfg.profile !== undefined)  // older daemons have no profiles
+            page.add(this._profileGroup());
+
         this._hotkeyRows().forEach(row => mode.add(row));
         mode.add(this._switch('Start in MIDI Mode', 'Enter MIDI mode as soon as the Maschine is plugged in',
             () => cfg.start_in_midi_mode, v => (cfg.start_in_midi_mode = v)));
@@ -540,11 +627,32 @@ export default class Mk1MidiPreferences extends ExtensionPreferences {
                 });
                 latch.connect('toggled', () => {
                     buttons.toggle = buttons.toggle.filter(b => b !== id);
-                    if (latch.active)
+                    if (latch.active) {
                         buttons.toggle.push(id);
+                        if (pressOnly)
+                            pressOnly.active = false;
+                    }
+                    this._changed();
+                });
+                // older daemons have no press-only buttons
+                const pressOnly = buttons.press_only && new Gtk.CheckButton({
+                    label: 'Press only',
+                    active: buttons.press_only.includes(id),
+                    valign: Gtk.Align.CENTER,
+                    tooltip_text: 'Send 127 when pressed and nothing on release, ' +
+                        'for apps that act on every message',
+                });
+                pressOnly?.connect('toggled', () => {
+                    buttons.press_only = buttons.press_only.filter(b => b !== id);
+                    if (pressOnly.active) {
+                        buttons.press_only.push(id);
+                        latch.active = false;
+                    }
                     this._changed();
                 });
                 row.add_prefix(latch);
+                if (pressOnly)
+                    row.add_prefix(pressOnly);
                 group.add(row);
             }
             page.add(group);

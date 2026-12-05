@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Native Instruments Maschine MK1 driven by the mk1-midi daemon ("ardour" profile).
+  Unofficial; not affiliated with or endorsed by Native Instruments.
+
+  The profile sets groups to send CCs, relative knobs (64 +/- steps = Ardour's
+  enc-b) and MIDI channel 1. Enable feedback so mute/solo/rec-arm light up.
+  "Bn" = track n of the current bank of 8, "S1" = the selected track.
+-->
+<ArdourMIDIBindings version="1.0.0" name="Maschine MK1 (mk1-midi)" manufacturer="Native Instruments">
+  <DeviceInfo bank-size="8"/>
+
+  <!-- Knobs 1-8: gain of tracks 1-8 in the bank -->
+  <Binding channel="1" enc-b="14" uri="/route/gain B1"/>
+  <Binding channel="1" enc-b="15" uri="/route/gain B2"/>
+  <Binding channel="1" enc-b="16" uri="/route/gain B3"/>
+  <Binding channel="1" enc-b="17" uri="/route/gain B4"/>
+  <Binding channel="1" enc-b="18" uri="/route/gain B5"/>
+  <Binding channel="1" enc-b="19" uri="/route/gain B6"/>
+  <Binding channel="1" enc-b="20" uri="/route/gain B7"/>
+  <Binding channel="1" enc-b="21" uri="/route/gain B8"/>
+
+  <!-- Volume: master; Tempo: selected track gain; Swing: selected track pan -->
+  <Binding channel="1" enc-b="7" uri="/bus/gain master"/>
+  <Binding channel="1" enc-b="22" uri="/route/gain S1"/>
+  <Binding channel="1" enc-b="23" uri="/route/pandirection S1"/>
+
+  <!-- Softkeys 1-8: mute tracks 1-8 in the bank -->
+  <Binding channel="1" ctl="102" uri="/route/mute B1"/>
+  <Binding channel="1" ctl="103" uri="/route/mute B2"/>
+  <Binding channel="1" ctl="104" uri="/route/mute B3"/>
+  <Binding channel="1" ctl="105" uri="/route/mute B4"/>
+  <Binding channel="1" ctl="106" uri="/route/mute B5"/>
+  <Binding channel="1" ctl="107" uri="/route/mute B6"/>
+  <Binding channel="1" ctl="108" uri="/route/mute B7"/>
+  <Binding channel="1" ctl="109" uri="/route/mute B8"/>
+
+  <!-- Groups A-H: solo tracks 1-8 in the bank -->
+  <Binding channel="1" ctl="52" uri="/route/solo B1"/>
+  <Binding channel="1" ctl="53" uri="/route/solo B2"/>
+  <Binding channel="1" ctl="54" uri="/route/solo B3"/>
+  <Binding channel="1" ctl="55" uri="/route/solo B4"/>
+  <Binding channel="1" ctl="56" uri="/route/solo B5"/>
+  <Binding channel="1" ctl="57" uri="/route/solo B6"/>
+  <Binding channel="1" ctl="58" uri="/route/solo B7"/>
+  <Binding channel="1" ctl="59" uri="/route/solo B8"/>
+
+  <!-- Mute / Solo / Select: the selected track (Select = record arm) -->
+  <Binding channel="1" ctl="24" uri="/route/mute S1"/>
+  <Binding channel="1" ctl="25" uri="/route/solo S1"/>
+  <Binding channel="1" ctl="26" uri="/route/recenable S1"/>
+
+  <!-- Pattern / Scene: select the previous / next track -->
+  <Binding channel="1" ctl="30" action="Editor/select-prev-route"/>
+  <Binding channel="1" ctl="31" action="Editor/select-next-route"/>
+
+  <!-- Navigate left / right: previous / next bank of 8 tracks -->
+  <Binding channel="1" ctl="89" function="prev-bank"/>
+  <Binding channel="1" ctl="90" function="next-bank"/>
+
+  <!-- Transport -->
+  <Binding channel="1" ctl="110" function="transport-start"/>
+  <Binding channel="1" ctl="111" action="Common/jump-backward-to-mark"/>
+  <Binding channel="1" ctl="112" action="Common/jump-forward-to-mark"/>
+  <Binding channel="1" ctl="113" function="loop-toggle"/>
+  <Binding channel="1" ctl="114" action="Transport/ToggleRoll"/>
+  <Binding channel="1" ctl="115" function="toggle-rec-enable"/>
+
+  <!-- Duplicate: add a marker at the playhead; Note Repeat: metronome -->
+  <Binding channel="1" ctl="27" action="Common/add-location-from-playhead"/>
+  <Binding channel="1" ctl="9" action="Transport/ToggleClick"/>
+</ArdourMIDIBindings>

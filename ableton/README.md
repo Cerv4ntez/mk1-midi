@@ -10,7 +10,7 @@ which mk1-midi can't send. This script is written for mk1-midi's default CCs ins
 ## Install
 
 ```bash
-./install.sh     # copies the script, merges mk1-midi-ableton.json into the daemon config
+./install.sh     # copies the script, installs and switches to the "ableton" profile
 ```
 
 Then restart Live. In **Settings → Link, Tempo & MIDI**, set:
@@ -21,11 +21,18 @@ Then restart Live. In **Settings → Link, Tempo & MIDI**, set:
 
 Under MIDI Ports, turn on **Track + Remote** for input `MIDI Out` and **Remote** for output `LED Feedback In`.
 
-The installer changes these mk1-midi settings (your original config is saved as `config.json.pre-ableton`):
+The `ableton` profile ([profile.json](profile.json)) sets these, only while it is
+active. Your own settings stay as they are; pick **None** (or another profile) in the
+MK1 MIDI menu to get them back:
 - **MIDI mode on at startup.**
 - **Groups send CCs.** They no longer switch MIDI channels.
 - **Relative knobs**, so a parameter never jumps when you change device or bank.
 - **Softkey labels** on the left display.
+- **The default CC numbers**, which the script relies on.
+
+Earlier versions of the installer wrote these into `config.json` itself. If it finds
+their backup (`config.json.pre-ableton`), it puts your own values back once and
+renames the backup to `config.json.pre-ableton.restored`.
 
 ## Layout
 

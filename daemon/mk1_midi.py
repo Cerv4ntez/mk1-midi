@@ -45,6 +45,10 @@ IFACE = 'io.github.cerv4ntez.Mk1Midi1'
 
 CONFIG_PATH = Path(os.environ.get('XDG_CONFIG_HOME') or Path.home() / '.config') \
     / 'mk1-midi' / 'config.json'
+PROFILE_DIR = CONFIG_PATH.parent / 'profiles'
+# settings a profile may not override: the port name only applies on restart,
+# and the active profile is chosen by the user, not by a profile
+PROFILE_FORBIDDEN = ('port_name', 'profile', 'label')
 DEBUG = bool(os.environ.get('MK1_MIDI_DEBUG'))
 
 GROUPS = [f'group_{c}' for c in 'abcdefgh']
@@ -70,6 +74,7 @@ def printed_pad(raw):
 
 DEFAULT_CONFIG = {
     'port_name': 'Maschine MK1',
+    'profile': '',              # active profile (a file in profiles/), '' = none
     'hotkey': ['shift', 'control'],
     'start_in_midi_mode': False,
     'hint_leds': True,          # dimly light the hotkey while MIDI mode is off
@@ -121,6 +126,7 @@ DEFAULT_CONFIG = {
             **{g: 52 + i for i, g in enumerate(GROUPS)},
         },
         'toggle': [],           # buttons that latch on/off instead of momentary
+        'press_only': [],       # buttons that send 127 on press and nothing on release
         'labels': {},           # softkey name -> text shown on the displays
     },
 }
@@ -159,6 +165,39 @@ def load_config():
     except (OSError, ValueError) as e:
         log(f'config unreadable ({e}), using defaults')
         return copy.deepcopy(DEFAULT_CONFIG)
+
+
+def list_profiles():
+    """name -> label for every profiles/<name>.json."""
+    profiles = {}
+    for path in sorted(PROFILE_DIR.glob('*.json')):
+        label = path.stem
+        try:
+            data = json.loads(path.read_text())
+            if isinstance(data, dict) and isinstance(data.get('label'), str):
+                label = data['label']
+        except (OSError, ValueError):
+            pass                # listed anyway; activating it reports the error
+        profiles[path.stem] = label
+    return profiles
+
+
+def load_profile(name):
+    """The settings profiles/<name>.json overrides; {} for no profile."""
+    if not name:
+        return {}
+    if '/' in name or name.startswith('.'):
+        raise ValueError(f'invalid profile name {name!r}')
+    path = PROFILE_DIR / f'{name}.json'
+    try:
+        data = json.loads(path.read_text())
+    except FileNotFoundError:
+        raise ValueError(f'no profile named {name!r} in {PROFILE_DIR}') from None
+    except ValueError as e:
+        raise ValueError(f'profile {name!r} is not valid JSON: {e}') from None
+    if not isinstance(data, dict):
+        raise ValueError(f'profile {name!r} must be a JSON object')
+    return {k: v for k, v in data.items() if k not in PROFILE_FORBIDDEN}
 
 
 def save_config(cfg):
@@ -229,6 +268,10 @@ DBUS_XML = f'''
     <method name="GetConfig"><arg type="s" name="json" direction="out"/></method>
     <method name="GetDefaultConfig"><arg type="s" name="json" direction="out"/></method>
     <method name="SetConfig"><arg type="s" name="json" direction="in"/></method>
+    <method name="SetProfile"><arg type="s" name="name" direction="in"/></method>
+    <method name="GetProfileOverlay">
+      <arg type="s" name="name" direction="in"/><arg type="s" name="json" direction="out"/>
+    </method>
     <property name="Connected" type="b" access="read"/>
     <property name="MidiMode" type="b" access="read"/>
     <property name="Group" type="i" access="read"/>
@@ -236,6 +279,8 @@ DBUS_XML = f'''
     <property name="PortName" type="s" access="read"/>
     <property name="Version" type="s" access="read"/>
     <property name="Hotkey" type="as" access="read"/>
+    <property name="Profile" type="s" access="read"/>
+    <property name="Profiles" type="a(ss)" access="read"/>
     <signal name="Pads"><arg type="ay" name="levels"/></signal>
     <signal name="Control"><arg type="s" name="label"/></signal>
   </interface>
@@ -257,7 +302,19 @@ class Pad:
 
 class Daemon:
     def __init__(self):
-        self.cfg = load_config()
+        # base: the user's settings (what Settings edits and config.json holds);
+        # cfg: base with the active profile laid over it, what everything uses
+        self.base = load_config()
+        try:
+            self.overlay = load_profile(self.base['profile'])
+        except ValueError as e:
+            log(f'{e}; running without a profile')
+            self.base['profile'] = ''
+            self.overlay = {}
+        self.cfg = merge_config(deep_merge(self.base, self.overlay))
+        self.profiles = {}
+        self.profile_monitor = None
+        self.profile_scan_id = 0
         self.loop = GLib.MainLoop()
         self.conn = None
         self.dev = None
@@ -315,6 +372,7 @@ class Daemon:
         for sig in (signal.SIGINT, signal.SIGTERM):
             unix_signal_add(GLib.PRIORITY_DEFAULT, sig, self.quit)
         GLib.timeout_add_seconds(5, self._tick_clock)
+        self._watch_profiles()
         if not self._try_connect():
             self._schedule_rescan()
         self.loop.run()
@@ -448,7 +506,7 @@ class Daemon:
                     for b in hotkey:
                         cc = self.cfg['buttons']['cc'].get(b)
                         if b != name and b not in self.swallowed and cc is not None \
-                                and b not in self.cfg['buttons']['toggle']:
+                                and not self._sends_release(b):
                             self._send([0xB0 | self.channel, cc, 0])
                 self.swallowed.update(hotkey)
                 self.set_midi_mode(not self.midi_mode)
@@ -475,6 +533,11 @@ class Daemon:
             key = (self.group, name)
             self.latched[key] = not self.latched.get(key, False)
             value = 127 if self.latched[key] else 0
+        elif name in self.cfg['buttons']['press_only']:
+            if not down:
+                self._refresh_leds()    # the held-button light goes out
+                return
+            value = 127
         else:
             value = 127 if down else 0
         if cc is not None:
@@ -672,6 +735,11 @@ class Daemon:
                 log(f'DIN out failed: {e}')
         return GLib.SOURCE_REMOVE
 
+    def _sends_release(self, name):
+        """Whether letting go of this button sends a CC 0."""
+        buttons = self.cfg['buttons']
+        return name not in buttons['toggle'] and name not in buttons['press_only']
+
     def _release_all(self):
         """Note-off every sounding pad and release held momentary buttons."""
         for n, p in self.pads.items():
@@ -680,7 +748,7 @@ class Daemon:
         if self.midi_mode:
             for name in self.held - self.swallowed:
                 cc = self.cfg['buttons']['cc'].get(name)
-                if cc is not None and name not in self.cfg['buttons']['toggle'] \
+                if cc is not None and not self._sends_release(name) \
                         and not (name in GROUPS and self.cfg['group_mode'] == 'channel'):
                     self._send([0xB0 | self.channel, cc, 0])
 
@@ -716,6 +784,58 @@ class Daemon:
         self._report(f'Group {"ABCDEFGH"[index]} · channel {self.channel + 1}', None)
         self._refresh_leds()
         self._notify('Group', 'Channel')
+
+    # --- settings and profiles
+
+    def set_base(self, base):
+        """Adopt new user settings (and with them maybe another profile):
+        validated first, so a bad profile changes nothing."""
+        base = merge_config(base)
+        overlay = load_profile(base['profile'])
+        cfg = merge_config(deep_merge(base, overlay))
+        save_config(base)
+        old_profile = self.base['profile']
+        self.base, self.overlay = base, overlay
+        self.apply_config(cfg)
+        if base['profile'] != old_profile:
+            log(f'profile: {base["profile"] or "none"}')
+            self._notify('Profile')
+
+    def set_profile(self, name):
+        base = copy.deepcopy(self.base)
+        base['profile'] = name
+        self.set_base(base)
+
+    def _watch_profiles(self):
+        PROFILE_DIR.mkdir(parents=True, exist_ok=True)
+        self.profiles = list_profiles()
+        self.profile_monitor = Gio.File.new_for_path(str(PROFILE_DIR)).monitor_directory(
+            Gio.FileMonitorFlags.WATCH_MOVES, None)
+        self.profile_monitor.connect('changed', self._on_profiles_changed)
+
+    def _on_profiles_changed(self, *args):
+        if not self.profile_scan_id:     # an editor's save is several events
+            self.profile_scan_id = GLib.timeout_add(300, self._rescan_profiles)
+
+    def _rescan_profiles(self):
+        self.profile_scan_id = 0
+        profiles = list_profiles()
+        if profiles != self.profiles:
+            self.profiles = profiles
+            self._notify('Profiles')
+        # reload the active profile, so editing or reinstalling it applies live
+        name = self.base['profile']
+        if name:
+            try:
+                overlay = load_profile(name)
+            except ValueError as e:
+                log(f'{e}; leaving the profile')
+                self.set_profile('')
+            else:
+                if overlay != self.overlay:
+                    self.overlay = overlay
+                    self.apply_config(merge_config(deep_merge(self.base, overlay)))
+        return GLib.SOURCE_REMOVE
 
     def apply_config(self, cfg):
         old = self.cfg
@@ -897,6 +1017,8 @@ class Daemon:
             'PortName': lambda: GLib.Variant('s', self.cfg['port_name']),
             'Version': lambda: GLib.Variant('s', VERSION),
             'Hotkey': lambda: GLib.Variant('as', [str(b) for b in self.cfg['hotkey']]),
+            'Profile': lambda: GLib.Variant('s', self.base['profile']),
+            'Profiles': lambda: GLib.Variant('a(ss)', list(self.profiles.items())),
         }[prop]()
 
     def _dbus_call(self, conn, sender, path, iface, method, params, invocation):
@@ -912,13 +1034,15 @@ class Daemon:
             elif method == 'Panic':
                 self.panic()
             elif method == 'GetConfig':
-                result = GLib.Variant('(s)', (json.dumps(self.cfg),))
+                result = GLib.Variant('(s)', (json.dumps(self.base),))
             elif method == 'GetDefaultConfig':
                 result = GLib.Variant('(s)', (json.dumps(DEFAULT_CONFIG),))
             elif method == 'SetConfig':
-                cfg = merge_config(json.loads(args[0]))
-                save_config(cfg)
-                self.apply_config(cfg)
+                self.set_base(json.loads(args[0]))
+            elif method == 'SetProfile':
+                self.set_profile(args[0])
+            elif method == 'GetProfileOverlay':
+                result = GLib.Variant('(s)', (json.dumps(load_profile(args[0])),))
         except Exception as e:
             invocation.return_dbus_error(f'{IFACE}.Error', str(e))
             return
