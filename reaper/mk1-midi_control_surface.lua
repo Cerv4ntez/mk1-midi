@@ -182,18 +182,34 @@ local function turn_send(tr, send, ticks)     -- send: 0-based
 end
 
 -- The FX the FX knobs control: the focused FX window if it belongs to the
--- selected track, otherwise FX number fx_slot of the selected track.
+-- selected track, otherwise FX number fx_slot of the selected track. After
+-- SHIFT+page picks an FX, that choice wins until another window is focused.
+local last_focus, last_target, fx_pinned = nil, nil, false
+
 local function fx_target()
   local tr = selected()
   if not tr then return end
   local count = r.TrackFX_GetCount(tr)
   local ok, tidx, item, _, fx = r.GetTouchedOrFocusedFX(1)
-  if ok and item == -1 and tidx == track_index(tr) then
-    return tr, fx
+  local focus = ok and (tidx .. ':' .. item .. ':' .. fx) or ''
+  if focus ~= last_focus then
+    last_focus, fx_pinned = focus, false
   end
-  if count == 0 then return end
-  fx_slot = clamp(fx_slot, 0, count - 1)
-  return tr, fx_slot
+  local target
+  if not fx_pinned and ok and item == -1 and tidx == track_index(tr) then
+    target = fx
+  elseif count > 0 then
+    fx_slot = clamp(fx_slot, 0, count - 1)
+    target = fx_slot
+  else
+    return
+  end
+  -- another plugin: start at its first page (an old page may not exist there)
+  local key = r.GetTrackGUID(tr) .. ':' .. target
+  if key ~= last_target then
+    last_target, fx_page = key, 0
+  end
+  return tr, target
 end
 
 local function turn_fx(knob, ticks)
@@ -244,7 +260,7 @@ local function page(dir)        -- softkeys 7/8
     if shift then               -- previous / next FX in the chain
       local base = fx < 0x1000000 and fx or fx_slot   -- not input/container FX
       fx_slot = clamp(base + dir, 0, r.TrackFX_GetCount(tr) - 1)
-      fx_page = 0
+      fx_page, fx_pinned = 0, true
     else
       local pages = math.max(1, (r.TrackFX_GetNumParams(tr, fx) + 7) // 8)
       fx_page = clamp(fx_page + dir, 0, pages - 1)

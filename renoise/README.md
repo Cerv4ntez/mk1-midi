@@ -60,7 +60,7 @@ mk1-midi hotkey, so CONTROL is not mapped.
 | Volume knob | master track volume, 0.5 dB per step (SHIFT = 0.1 dB) | |
 | Tempo knob | BPM, 1 per step (SHIFT = 0.1) | |
 | Swing knob | edit step, 0–64 | |
-| Groups A–H | select track 1–8 (SHIFT: 9–16) | selected track bright, other tracks of its bank of 8 dim |
+| Groups A–H | select track 1–8 of the bank holding the selected track (SHIFT: jump to bank A–H, i.e. tracks 1, 9, 17, …) | selected track bright, other tracks of its bank of 8 dim |
 | Play | play / stop | playing |
 | Restart | play the current pattern from its first line | |
 | Rec | edit mode on/off | edit mode |

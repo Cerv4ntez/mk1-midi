@@ -51,7 +51,7 @@ The pads light while hit (mk1-midi does that itself).
 |---|---|---|
 | Group A–H | select track 1–8 of the bank (lit dim if the track exists, bright if selected) | jump to bank A–H (tracks 1–8, 9–16, …) |
 | Softkeys 1–6 | knob mode: Device · Volume · Pan · Send A · Send B · Track (active mode lit) | |
-| Softkeys 7/8 | previous/next page (remote-controls page in Device mode, bank of 8 tracks in the other modes) | |
+| Softkeys 7/8 | previous/next page: remote-controls page in Device mode, selected track in Track mode, bank of 8 tracks in the mixer modes | |
 | Knobs 1–8 | Device: the selected device's remote controls · Volume / Pan / Send A / Send B: bank tracks 1–8 · Track: volume, pan, sends 1–6 of the selected track | |
 | Volume knob | master volume | |
 | Tempo knob | tempo (0.5 BPM steps) | fine tempo (0.05 BPM steps) |

@@ -3,7 +3,7 @@
     <info>
         <name>Maschine MK1 (mk1-midi)</name>
         <author>mk1-midi</author>
-        <description>Native Instruments Maschine MK1 through the mk1-midi Linux daemon (profile "mixxx"): 4 decks, hotcues, samplers, loops, EQ, effects, LED feedback. Ports: Maschine MK1 MIDI Out (input), Maschine MK1 Feedback LED Feedback In (output).</description>
+        <description>Native Instruments Maschine MK1 through the mk1-midi Linux daemon (profile "mixxx"): 4 decks, hotcues, samplers, loops, EQ, effects. Input: MIDI Out. LED feedback is not available yet: Mixxx cannot pair mk1-midi's feedback port (see mixxx/README.md).</description>
     </info>
     <controller id="MaschineMK1">
         <scriptfiles>

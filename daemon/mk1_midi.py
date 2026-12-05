@@ -802,6 +802,9 @@ class Daemon:
         self.base, self.overlay = base, overlay
         self.apply_config(cfg)
         if base['profile'] != old_profile:
+            # an installer copies the file and switches at once, before the
+            # directory monitor's rescan: read the labels now
+            self._refresh_profile_list()
             log(f'profile: {base["profile"] or "none"}')
             self._report(f'Profile: {self._profile_label() or "none"}', None)
             self._notify('Profile')
@@ -814,6 +817,14 @@ class Daemon:
         base = copy.deepcopy(self.base)
         base['profile'] = name
         self.set_base(base)
+
+    def _refresh_profile_list(self):
+        profiles = list_profiles()
+        if profiles != self.profiles:
+            self.profiles = profiles
+            self._notify('Profiles')
+            self._screen_dirty()        # the active profile's label may have changed
+        return profiles
 
     def _watch_profiles(self):
         PROFILE_DIR.mkdir(parents=True, exist_ok=True)
@@ -828,10 +839,7 @@ class Daemon:
 
     def _rescan_profiles(self):
         self.profile_scan_id = 0
-        profiles = list_profiles()
-        if profiles != self.profiles:
-            self.profiles = profiles
-            self._notify('Profiles')
+        profiles = self._refresh_profile_list()
         # reload the active profile, so editing or reinstalling it applies live
         name = self.base['profile']
         if name:

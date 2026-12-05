@@ -66,6 +66,7 @@ var shift = false;
 var mode = "device";
 var nrIndex = 0;
 var sent = {};              // cc -> last LED value sent
+var LED_RESEND_MS = 5000;
 var announce = {};          // what -> time of the press that should be announced
 var lastPage = -1, lastDevice = "";
 
@@ -129,7 +130,16 @@ function init() {
             buttonByCc[BUTTONS[name]] = name;
         }
     }
+    resendLeds();
     host.println("Maschine MK1 (mk1-midi) ready");
+}
+
+// Forget what was sent every few seconds, so the LEDs come back after the
+// mk1-midi daemon restarts or another profile was active for a while.
+function resendLeds() {
+    sent = {};
+    host.requestFlush();
+    host.scheduleTask(resendLeds, LED_RESEND_MS);
 }
 
 function exit() {
@@ -293,6 +303,13 @@ function onSoftkey(index) {
     var direction = index === 6 ? -1 : 1;
     if (mode === "device") {
         pageRemotes(direction);
+    } else if (mode === "track") {
+        // the knobs follow the selected track here: step that one instead
+        if (direction < 0) {
+            cursorTrack.selectPrevious();
+        } else {
+            cursorTrack.selectNext();
+        }
     } else {
         scrollTrackBank(trackBank.scrollPosition().get() + 8 * direction);
     }

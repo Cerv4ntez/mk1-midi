@@ -121,12 +121,23 @@ end
 ---------------------------------------------------------------------------
 -- LEDs
 
+-- The output's port can vanish under us (the daemon restarting) before the
+-- devices-changed notification arrives: never let a send raise.
+local function send_cc(cc, value)
+  pcall(function() midi_out:send({ STATUS_CC, cc, value }) end)
+end
+
 local function set_led(cc, value)
   if value == true then value = LED_ON elseif not value then value = LED_OFF end
   if led_cache[cc] ~= value then
     led_cache[cc] = value
-    midi_out:send({ STATUS_CC, cc, value })
+    send_cc(cc, value)
   end
+end
+
+-- tracks in banks of 8: the bank (0, 8, 16, ...) holding a track index
+local function bank_of(index)
+  return math.floor((index - 1) / 8) * 8
 end
 
 local function led_states(s)
@@ -145,10 +156,10 @@ local function led_states(s)
                 and track.mute_state ~= renoise.Track.MUTE_STATE_ACTIVE,
     [CC.solo] = has_mute_solo(track) and track.solo_state,
   }
-  -- groups: the bank of 8 holding the selected track (tracks 1-8 or 9-16);
-  -- the selected track bright, the other existing tracks dim
+  -- groups: the bank of 8 holding the selected track; the selected track
+  -- bright, the other existing tracks dim
   local index = s.selected_track_index
-  local bank = (index > 8 and index <= 16) and 8 or 0
+  local bank = bank_of(index)
   for g = 1, 8 do
     local n = bank + g
     if n == index then
@@ -174,7 +185,7 @@ end
 local function leds_off()
   if midi_out and midi_out.is_open then
     for cc, value in pairs(led_cache) do
-      if value ~= LED_OFF then midi_out:send({ STATUS_CC, cc, LED_OFF }) end
+      if value ~= LED_OFF then send_cc(cc, LED_OFF) end
     end
   end
   led_cache = {}
@@ -363,7 +374,8 @@ local ACTIONS = {
 
 for g, cc in ipairs(GROUP_CC) do
   ACTIONS[cc] = function(s, t)
-    local n = g + (shift and 8 or 0)
+    -- SHIFT: jump to bank A-H (its first track); else a track of the current bank
+    local n = shift and (g - 1) * 8 + 1 or bank_of(s.selected_track_index) + g
     if n <= #s.tracks then s.selected_track_index = n end
   end
 end
